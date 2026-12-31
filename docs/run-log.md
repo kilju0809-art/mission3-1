@@ -30,6 +30,8 @@ aws sts get-caller-identity
 
 실습 IAM 사용자에게 연결된 정책은 AmazonEC2FullAccess, AWSCloudShellFullAccess, AWSCloudTrail_ReadOnlyAccess, IAMUserChangePassword였습니다.
 
+루트 사용자는 처음 계정 복구와 IAM 암호 설정에만 사용했습니다. 이후 실습을 `mission3-1-user`로 전환한 이유는 루트를 일상 작업에 사용하지 않고 CloudTrail에서 실습 작업자를 구분하기 위해서입니다.
+
 ## 3. 인스턴스와 웹 서버
 
 CloudTrail 생성 이벤트:
@@ -163,4 +165,26 @@ CloudTrail 종료 이벤트:
 - API 키와 AWS 암호를 저장소에 넣지 않았습니다.
 - SSH 개인 키 파일은 CloudShell에만 있었으며 삭제했습니다.
 - AWS 계정 번호와 UserId는 공개 저장소에서 가렸습니다.
-- 과제 상태를 정확하게 보이기 위해 완료하지 않은 AI API 호출을 완료로 표시하지 않았습니다.
+- 과제 상태와 실제 확인 범위를 구분해 기록했습니다.
+
+## 8. 설치·접속·자원 생성 보충
+
+Amazon Linux 2023은 AWS 제공 Linux 이미지이며 `dnf`와 `systemd`로 패키지와 서비스를 관리할 수 있어 선택했습니다. `t3.micro`와 8 GiB gp3는 nginx HTTP 응답과 SSH를 확인하는 작은 실습 구성입니다. nginx는 간단한 정적 응답으로 HTTP 상태와 본문을 확인하기 쉬워 사용했습니다.
+
+원래 설치 터미널 명령 원문은 별도 저장하지 않았습니다. 아래는 동일 구성을 재현할 명령이며, 이어진 HTTP 200은 실제로 확인한 출력입니다.
+
+~~~bash
+sudo dnf install -y nginx
+sudo systemctl enable --now nginx
+echo 'mission3-1 web server is running' | sudo tee /usr/share/nginx/html/index.html
+sudo systemctl is-active nginx
+curl -i --max-time 10 http://3.36.43.62/
+~~~
+
+키 페어 `mission3-1-key`와 보안 그룹 `mission3-1-web`은 별도로 만들었습니다. `RunInstances`로 EC2가 시작될 때 AMI 매핑의 루트 EBS 8 GiB gp3, 기본 ENI, 서브넷 설정에 따른 임시 공인 IPv4가 함께 붙었습니다. 별도 EBS 볼륨, 스냅샷, Elastic IP, 로드밸런서는 이 실습에 만들지 않았습니다.
+
+SSH 순서는 개인 `.pem`을 CloudShell `~/.ssh/mission3-1-key.pem`에 둠 → `chmod 400` → `ssh -i ~/.ssh/mission3-1-key.pem ec2-user@3.36.43.62` → 부팅 상태 검사 후 재접속이었습니다. Stop/Start 뒤 IP가 바뀌어 `15.165.40.11`로 다시 접속했습니다. 첫 HTTP 요청은 상태·헤더·본문을 확인했고, 재시작 뒤에는 HTTP 200을 재확인했습니다. 두 번째 응답의 전체 헤더와 본문 원문은 보존하지 않았습니다.
+
+개인 키를 분실하면 해당 키로 일반 SSH 인증을 할 수 없고 AWS에서 `.pem`을 다시 내려받을 수 없습니다. 미리 준비한 Systems Manager/EC2 Instance Connect 같은 별도 복구 경로가 없다면 새 공개 키를 인스턴스에 배치하거나 인스턴스를 재구성해야 합니다. 이번 인스턴스는 종료되어 현재 SSH 접속 대상이 없습니다.
+
+API 키가 유출될 수 있는 경로는 공개 Git 커밋, 코드·`.env`, 셸 명령 기록, `echo`/디버그 로그, 터미널·브라우저 캡처와 채팅입니다. `read -rsp` 숨김 입력, 환경 변수 사용, 값 미출력, 호출 후 `unset`으로 노출을 줄였습니다. 노출이 의심되면 AI Studio에서 키를 삭제·교체합니다. 저장소에는 키 원문을 넣지 않았습니다.
