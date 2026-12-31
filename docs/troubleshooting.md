@@ -30,12 +30,12 @@ ec2-user
 - 조치: 루트 계정으로 IAM 사용자 암호를 재설정한 뒤 실습 사용자로 로그인했습니다.
 - 결과: mission3-1-user로 AWS 콘솔과 CloudShell을 사용할 수 있었습니다.
 
-## 4. Gemini API 키 발급을 진행하지 않음
+## 4. Gemini API 첫 호출 실패 후 재시도
 
-- 단계: AI Studio 온보딩
-- 관찰: AI Studio가 만 18세 이상 및 전문적·비즈니스 목적 사용 확인을 요구했습니다.
-- 조치: 사용자가 해당 확인란을 선택하지 않고 중단했습니다. 약관을 대신 확인하거나 키 발급을 진행하지 않았습니다.
-- 결과: API 키 미발급, API 요청 없음, HTTP 응답 없음입니다. 이 요구사항은 아직 완료되지 않았습니다.
+- 단계: AWS CloudShell에서 Gemini API 호출
+- 관찰: 첫 숨김 입력 전달이 잘못되어 HTTP 401이 발생했습니다. 입력 길이를 확인하고 키를 다시 숨김 입력으로 넣었습니다. 이후 `gemini-3.8-flash`는 HTTP 503(일시적 혼잡), `gemini-3.7-flash`는 20초 시간 초과를 반환했습니다. `gemini-2.5-flash`는 새 사용자에게 제공되지 않는 모델이라는 HTTP 404를 반환했습니다.
+- 조치: 오류 안내에 나온 `gemini-3.5-flash-lite`를 사용하고, 공식 `generateContent` 경로로 일반 테스트 문장을 한 번 호출했습니다.
+- 결과: HTTP 200. 응답은 “Hello from the cloud! System test initialized successfully.”였습니다. 호출 후 `unset GEMINI_API_KEY`를 실행했고, 키 원문은 저장소에 기록하지 않았습니다.
 
 ## 5. 자원 삭제 후 조회 결과
 

@@ -108,14 +108,22 @@ CloudTrail에서 확인한 이벤트 시각:
 
 ## 5. Gemini API 단계
 
-**미완료입니다.** AI Studio 사용 조건 화면에서 만 18세 이상이며 전문적 또는 비즈니스 목적으로 사용한다는 확인 문구가 표시됐습니다. 사용자가 확인란에 동의하지 않고 멈췄으므로 API 키를 만들지 않았고, 프롬프트를 전송하지 않았습니다.
+AWS CloudShell에서 Gemini API를 실제 호출했습니다. 키 값은 `read -rsp`로 숨김 입력했고, 요청에는 환경 변수 `$GEMINI_API_KEY`를 사용했습니다. 개인 정보가 없는 짧은 테스트 문장을 보냈습니다.
 
-- GEMINI_API_KEY 환경변수: 설정하지 않음
-- API 요청: 보내지 않음
-- HTTP 상태 코드와 응답 본문: 없음
-- API 키·응답 기록: 없음
+~~~console
+curl -sS --max-time 20 \
+  'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent' \
+  -H 'Content-Type: application/json' \
+  -H "x-goog-api-key: $GEMINI_API_KEY" \
+  -X POST \
+  -d '{"contents":[{"parts":[{"text":"Write one short generic greeting for a cloud test."}]}]}'
+HTTP_STATUS:200
+응답: Hello from the cloud! System test initialized successfully.
+모델: gemini-3.5-flash-lite
+총 토큰: 21
+~~~
 
-Google의 [Gemini API 약관](https://ai.google.dev/gemini-api/terms)과 [무료·유료 사용 데이터 안내](https://ai.google.dev/gemini-api/docs/pricing)를 확인할 수 있습니다. 실제로 요청하지 않은 API 성공 결과를 만들어 기록하지 않았습니다.
+호출 후 CloudShell에서 `unset GEMINI_API_KEY`를 실행해 환경 변수가 없는 것을 확인했습니다. API 키 원문은 로그나 저장소에 남기지 않았습니다. 모델 `gemini-2.5-flash`는 새 사용자에게 더 이상 제공되지 않는다는 오류를 반환했고, 안내에 따라 `gemini-3.5-flash-lite`로 다시 호출해 HTTP 200을 확인했습니다. 참고: [Gemini API 시작하기](https://ai.google.dev/gemini-api/docs/get-started).
 
 ## 6. 종료 및 확인
 
